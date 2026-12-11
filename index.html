@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#1e1e24" />  
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lector AO3 Local</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f4f4f6;
+      --text: #18181b;
+      --muted: #52525b;
+      --border: #e4e4e7;
+      --accent: #991b1b;
+      --font-size: 18px;
+      --font-family: Georgia, "Times New Roman", serif;
+      --line-height: 1.75;
+    }
+
+    [data-theme="dark"] {
+      --bg: #121214;
+      --surface: #1e1e24;
+      --text: #e4e4e7;
+      --muted: #a1a1aa;
+      --border: #2e2e38;
+      --accent: #f87171;
+    }
+
+    [data-theme="sepia"] {
+      --bg: #f4ecd8;
+      --surface: #eadec2;
+      --text: #3b2f23;
+      --muted: #6e5c4a;
+      --border: #d8c8a8;
+      --accent: #7f1d1d;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    button, select, label.btn {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.4rem 0.65rem;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    label.btn input[type="file"] {
+      display: none;
+    }
+
+    .reader-container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 4rem;
+    }
+
+    .story-header {
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+    }
+
+    .story-title {
+      margin: 0 0 0.25rem;
+      font-size: 1.6rem;
+      color: var(--accent);
+    }
+
+    .story-meta {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .chapter-title {
+      margin: 0 0 1.25rem;
+      font-size: 1.35rem;
+    }
+
+    .chapter-body {
+      font-size: var(--font-size);
+      font-family: var(--font-family);
+      line-height: var(--line-height);
+    }
+
+    .chapter-body p {
+      margin: 0 0 1.15em;
+    }
+
+    .chapter-body img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 6px;
+    }
+
+    .nav-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-top: 2.5rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .status-note {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.5rem;
+    }
+
+    .history-panel {
+      max-width: 720px;
+      margin: 1rem auto 0;
+      padding: 0.75rem 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .history-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.5rem;
+    }
+
+    .history-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.65rem 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .history-item-title {
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .history-item-meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .reader-container {
+      padding-left: max(1.15rem, env(safe-area-inset-left));
+      padding-right: max(1.15rem, env(safe-area-inset-right));
+      padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+
+    .nav-footer button {
+      flex: 1;
+      min-height: 46px;
+      font-weight: 600;
+    }
+
+    :root {
+      --line-height: 1.8;
+      --paragraph-gap: 1.2em;
+    }
+
+    .chapter-body {
+      font-size: var(--font-size);
+      font-family: var(--font-family);
+      line-height: var(--line-height);
+      max-width: 65ch;
+      overflow-wrap: break-word;
+      hyphens: auto;
+      touch-action: pan-y;
+    }
+
+    .chapter-body p {
+      margin: 0 0 var(--paragraph-gap);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <!-- Dentro de .topbar -->
+    <button type="button" id="toggleHistoryBtn">Historial</button>
+    <div class="controls">
+      <label class="btn">
+        Abrir HTML AO3
+        <input type="file" id="fileInput" accept=".html,.htm" />
+      </label>
+
+      <select id="chapterSelect" aria-label="Selector de capítulos" disabled>
+        <option value="">Sin historia cargada</option>
+      </select>
+    </div>
+
+    <div class="controls">
+      <select id="themeSelect" aria-label="Tema visual">
+        <option value="light">Claro</option>
+        <option value="dark">Oscuro</option>
+        <option value="sepia">Sepia</option>
+      </select>
+
+      <select id="fontSelect" aria-label="Tipo de letra">
+        <option value='Georgia, "Times New Roman", serif'>Serif (Georgia)</option>
+        <option value='system-ui, -apple-system, sans-serif'>Sans-serif</option>
+        <option value='"Courier New", monospace'>Monospace</option>
+      </select>
+
+      <button type="button" id="fontDec" title="Reducir letra">A-</button>
+      <button type="button" id="fontInc" title="Aumentar letra">A+</button>
+      <button type="button" id="exportBackupBtn">Exportar JSON</button>
+      <label class="btn">
+        Importar JSON
+        <input type="file" id="importBackupInput" accept=".json,application/json" />
+      </label>
+    </div>
+  </header>
+        <section class="history-panel" id="historyPanel" hidden>
+        <div class="history-header">
+            <strong>Historias recientes</strong>
+            <button type="button" id="clearHistoryBtn">Limpiar</button>
+        </div>
+        <ul class="history-list" id="historyList"></ul>
+    </section>
+  <main class="reader-container">
+
+
+    <div class="story-header">
+      <h1 class="story-title" id="storyTitle">Selecciona un archivo HTML de AO3</h1>
+      <p class="story-meta" id="storyMeta">Tu progreso y preferencias de lectura se guardan en este navegador.</p>
+      <p class="status-note" id="statusNote" aria-live="polite"></p>
+    </div>
+
+    <article>
+      <h2 class="chapter-title" id="chapterTitle"></h2>
+      <div class="chapter-body" id="chapterBody">
+        <p>Usa el botón <strong>Abrir HTML AO3</strong> para cargar una historia descargada.</p>
+      </div>
+    </article>
+
+    <nav class="nav-footer" aria-label="Navegación entre capítulos">
+      <button type="button" id="prevChapter" disabled>← Capítulo anterior</button>
+      <button type="button" id="nextChapter" disabled>Capítulo siguiente →</button>
+    </nav>
+    
+  </main>
+
+  <script>
+    const SETTINGS_KEY = "ao3_reader_settings_v1";
+    const PROGRESS_PREFIX = "ao3_reader_progress_v1:";
+    const HISTORY_KEY = "ao3_reader_history_v1";
+    const MAX_HISTORY_ITEMS = 30;
+    const BACKUP_FORMAT = "ao3-reader-backup";
+    const BACKUP_VERSION = 1;
+
+    const state = {
+      storyId: null,
+      title: "",
+      author: "",
+      chapters: [],
+      currentIndex: 0,
+      pendingScrollRatio: 0,
+      isRestoringScroll: false,
+      settings: {
+        theme: "light",
+        fontFamily: 'Georgia, "Times New Roman", serif',
+        fontSize: 18
+      }
+    };
+
+    const els = {
+      fileInput: document.getElementById("fileInput"),
+      chapterSelect: document.getElementById("chapterSelect"),
+      themeSelect: document.getElementById("themeSelect"),
+      fontSelect: document.getElementById("fontSelect"),
+      fontDec: document.getElementById("fontDec"),
+      fontInc: document.getElementById("fontInc"),
+      exportBackupBtn: document.getElementById("exportBackupBtn"),
+      importBackupInput: document.getElementById("importBackupInput"),
+      toggleHistoryBtn: document.getElementById("toggleHistoryBtn"),
+      clearHistoryBtn: document.getElementById("clearHistoryBtn"),
+      historyPanel: document.getElementById("historyPanel"),
+      historyList: document.getElementById("historyList"),
+      storyTitle: document.getElementById("storyTitle"),
+      storyMeta: document.getElementById("storyMeta"),
+      statusNote: document.getElementById("statusNote"),
+      chapterTitle: document.getElementById("chapterTitle"),
+      chapterBody: document.getElementById("chapterBody"),
+      prevChapter: document.getElementById("prevChapter"),
+      nextChapter: document.getElementById("nextChapter")
+    };
+
+    // --- Configuración visual ---
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_KEY);
+        if (raw) {
+          state.settings = { ...state.settings, ...JSON.parse(raw) };
+        }
+      } catch (err) {
+        console.error("No se pudieron cargar ajustes:", err);
+      }
+      applySettings();
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+      } catch (err) {
+        console.error("No se pudieron guardar ajustes:", err);
+      }
+    }
+
+    function applySettings() {
+      document.documentElement.setAttribute("data-theme", state.settings.theme);
+      document.documentElement.style.setProperty("--font-family", state.settings.fontFamily);
+      document.documentElement.style.setProperty("--font-size", `${state.settings.fontSize}px`);
+
+      els.themeSelect.value = state.settings.theme;
+      els.fontSelect.value = state.settings.fontFamily;
+    }
+
+    function showBackupStatus(message, isError = false) {
+      els.statusNote.textContent = message;
+      els.statusNote.setAttribute("role", isError ? "alert" : "status");
+    }
+
+    function createBackup() {
+      const progress = {};
+      for (let index = 0; index < localStorage.length; index++) {
+        const key = localStorage.key(index);
+        if (!key || !key.startsWith(PROGRESS_PREFIX)) continue;
+        progress[key.slice(PROGRESS_PREFIX.length)] = JSON.parse(localStorage.getItem(key));
+      }
+
+      return {
+        format: BACKUP_FORMAT,
+        version: BACKUP_VERSION,
+        exportedAt: new Date().toISOString(),
+        settings: state.settings,
+        progress,
+        history: loadHistory()
+      };
+    }
+
+    function exportBackup() {
+      try {
+        saveProgress();
+        upsertHistoryEntry();
+        const backup = createBackup();
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `ao3-reader-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showBackupStatus("Respaldo JSON exportado.");
+      } catch (err) {
+        console.error("Error exportando respaldo:", err);
+        showBackupStatus("No se pudo exportar el respaldo. Revisa el almacenamiento del navegador.", true);
+      }
+    }
+
+    function isRecord(value) {
+      return value !== null && typeof value === "object" && !Array.isArray(value);
+    }
+
+    function isValidScrollRatio(value) {
+      return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
+    }
+
+    function validateBackup(backup) {
+      if (!isRecord(backup) || backup.format !== BACKUP_FORMAT || backup.version !== BACKUP_VERSION) {
+        throw new Error("El archivo no es un respaldo compatible de AO3 Reader.");
+      }
+      if (!isRecord(backup.settings) || !isRecord(backup.progress) || !Array.isArray(backup.history)) {
+        throw new Error("El respaldo está incompleto o tiene un formato inválido.");
+      }
+
+      const validThemes = ["light", "dark", "sepia"];
+      const validFonts = Array.from(els.fontSelect.options, (option) => option.value);
+      const { theme, fontFamily, fontSize } = backup.settings;
+      if (!validThemes.includes(theme) || !validFonts.includes(fontFamily)
+          || !Number.isInteger(fontSize) || fontSize < 14 || fontSize > 30) {
+        throw new Error("Los ajustes de apariencia del respaldo no son válidos.");
+      }
+
+      Object.entries(backup.progress).forEach(([storyId, progress]) => {
+        if (!/^story_[0-9]+$/.test(storyId) || !isRecord(progress)
+            || !Number.isSafeInteger(progress.chapterIndex) || progress.chapterIndex < 0
+            || !isValidScrollRatio(progress.scrollRatio) || typeof progress.updatedAt !== "string") {
+          throw new Error("El respaldo contiene un registro de progreso inválido.");
+        }
+      });
+
+      backup.history.forEach((entry) => {
+        if (!isRecord(entry) || !/^story_[0-9]+$/.test(entry.storyId)
+            || typeof entry.title !== "string" || typeof entry.author !== "string"
+            || !Number.isSafeInteger(entry.chaptersCount) || entry.chaptersCount < 1
+            || !Number.isSafeInteger(entry.lastChapterIndex) || entry.lastChapterIndex < 0
+            || entry.lastChapterIndex >= entry.chaptersCount
+            || typeof entry.lastChapterTitle !== "string"
+            || !isValidScrollRatio(entry.scrollRatio) || typeof entry.updatedAt !== "string"
+            || !Number.isFinite(Date.parse(entry.updatedAt))) {
+          throw new Error("El respaldo contiene una entrada de historial inválida.");
+        }
+      });
+    }
+
+    function importBackup(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        let backupValidated = false;
+        try {
+          const backup = JSON.parse(String(reader.result || ""));
+          validateBackup(backup);
+          backupValidated = true;
+
+          const mergedHistory = new Map(
+            loadHistory().filter((entry) => entry && typeof entry.storyId === "string")
+              .map((entry) => [entry.storyId, entry])
+          );
+          backup.history.forEach((entry) => mergedHistory.set(entry.storyId, entry));
+          const history = Array.from(mergedHistory.values())
+            .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+            .slice(0, MAX_HISTORY_ITEMS);
+
+          Object.entries(backup.progress).forEach(([storyId, progress]) => {
+            localStorage.setItem(PROGRESS_PREFIX + storyId, JSON.stringify(progress));
+          });
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+          const settings = {
+            theme: backup.settings.theme,
+            fontFamily: backup.settings.fontFamily,
+            fontSize: backup.settings.fontSize
+          };
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+
+          state.settings = { ...state.settings, ...settings };
+          applySettings();
+          renderHistoryList();
+
+          const activeProgress = state.storyId && loadProgress(state.storyId);
+          if (activeProgress && state.chapters[activeProgress.chapterIndex]) {
+            renderChapter(activeProgress.chapterIndex, activeProgress.scrollRatio);
+          }
+          showBackupStatus("Respaldo importado. Se combinaron progreso e historial con los datos existentes.");
+        } catch (err) {
+          console.error("Error importando respaldo:", err);
+          showBackupStatus(err instanceof SyntaxError
+            ? "El archivo no contiene JSON válido."
+            : `${err.message || "No se pudo importar el respaldo."}${backupValidated
+              ? " Puede que algunos datos ya se hayan guardado."
+              : ""}`,
+          true);
+        }
+      };
+      reader.onerror = () => {
+        showBackupStatus("No se pudo leer el archivo de respaldo.", true);
+      };
+      reader.readAsText(file);
+    }
+
+    // --- Clave única y progreso por historia ---
+    function buildStoryId(title, author, chaptersCount) {
+      const base = `${title}::${author}::${chaptersCount}`;
+      let hash = 0;
+      for (let i = 0; i < base.length; i++) {
+        hash = (hash << 5) - hash + base.charCodeAt(i);
+        hash |= 0;
+      }
+      return `story_${Math.abs(hash)}`;
+    }
+
+    function loadProgress(storyId) {
+      try {
+        const raw = localStorage.getItem(PROGRESS_PREFIX + storyId);
+        return raw ? JSON.parse(raw) : null;
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function saveProgress(scrollRatioOverride = null) {
+      if (!state.storyId || state.chapters.length === 0) return;
+
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const ratio = scrollRatioOverride !== null
+        ? scrollRatioOverride
+        : Math.min(1, Math.max(0, window.scrollY / maxScroll));
+
+      const payload = {
+        chapterIndex: state.currentIndex,
+        scrollRatio: ratio,
+        updatedAt: new Date().toISOString()
+      };
+
+      try {
+        localStorage.setItem(PROGRESS_PREFIX + state.storyId, JSON.stringify(payload));
+      } catch (err) {
+        console.error("Error guardando progreso:", err);
+      }
+    }
+
+    // --- Parser del HTML descargado de AO3 ---
+    function parseAo3Html(htmlText, fallbackFilename) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(htmlText, "text/html");
+
+      doc.querySelectorAll("style, script, iframe, object, embed, link, meta").forEach((el) => el.remove());
+      doc.querySelectorAll("*").forEach((el) => {
+        [...el.attributes].forEach((attr) => {
+          const name = attr.name.toLowerCase();
+          if (name.startsWith("on") || name === "style") {
+            el.removeAttribute(attr.name);
+          }
+        });
+      });
+
+      const titleEl = doc.querySelector("#preface .title, #preface h1, h1");
+      const authorEl = doc.querySelector("#preface .byline a, #preface .byline");
+
+      const title = (titleEl?.textContent || fallbackFilename.replace(/\.html?$/i, "")).trim();
+      const author = (authorEl?.textContent || "Autor desconocido").trim();
+
+      const chapters = [];
+      const chapterBlocks = doc.querySelectorAll("#chapters > div.chapter, div.chapter");
+
+      if (chapterBlocks.length > 0) {
+        chapterBlocks.forEach((block, idx) => {
+          const heading = block.querySelector("h2.heading, h3.heading, .chapter-title");
+          const body = block.querySelector("div.userstuff") || block;
+
+          // Evitar duplicar el encabezado dentro del cuerpo
+          if (heading && body.contains(heading)) {
+            heading.remove();
+          }
+
+          chapters.push({
+            title: heading ? heading.textContent.trim() : `Capítulo ${idx + 1}`,
+            html: body.innerHTML.trim()
+          });
+        });
+      } else {
+        // Caso one-shot o estructura alternativa
+        const singleUserstuff = doc.querySelector("#chapters div.userstuff, #chapters, main, body");
+        chapters.push({
+          title: "Historia completa",
+          html: singleUserstuff ? singleUserstuff.innerHTML.trim() : "<p>No se encontró contenido.</p>"
+        });
+      }
+
+      return { title, author, chapters };
+    }
+
+    // --- Renderizado ---
+    function populateChapterSelect() {
+      els.chapterSelect.innerHTML = "";
+      state.chapters.forEach((ch, index) => {
+        const option = document.createElement("option");
+        option.value = String(index);
+        option.textContent = `${index + 1}. ${ch.title}`;
+        els.chapterSelect.appendChild(option);
+      });
+      els.chapterSelect.disabled = state.chapters.length === 0;
+    }
+
+    function renderChapter(index, scrollRatio = 0) {
+      if (!state.chapters[index]) return;
+
+      state.currentIndex = index;
+      const chapter = state.chapters[index];
+
+      els.chapterTitle.textContent = chapter.title;
+      els.chapterBody.innerHTML = chapter.html;
+      els.chapterSelect.value = String(index);
+
+      els.prevChapter.disabled = index <= 0;
+      els.nextChapter.disabled = index >= state.chapters.length - 1;
+
+      state.isRestoringScroll = true;
+      requestAnimationFrame(() => {
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        window.scrollTo({
+          top: Math.round(maxScroll * scrollRatio),
+          behavior: "instant"
+        });
+        saveProgress(scrollRatio);
+        setTimeout(() => {
+          state.isRestoringScroll = false;
+        }, 120);
+      });
+    }
+
+    function handleFileLoad(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const htmlText = String(e.target?.result || "");
+        const parsed = parseAo3Html(htmlText, file.name);
+
+        state.title = parsed.title;
+        state.author = parsed.author;
+        state.chapters = parsed.chapters;
+        state.storyId = buildStoryId(parsed.title, parsed.author, parsed.chapters.length);
+
+        els.storyTitle.textContent = state.title;
+        els.storyMeta.textContent = `Por ${state.author} · ${state.chapters.length} capítulo(s)`;
+
+        populateChapterSelect();
+
+        const saved = loadProgress(state.storyId);
+        if (saved && typeof saved.chapterIndex === "number" && state.chapters[saved.chapterIndex]) {
+          const pct = Math.round((saved.scrollRatio || 0) * 100);
+          els.statusNote.textContent = `Progreso restaurado: capítulo ${saved.chapterIndex + 1} (${pct}%).`;
+          renderChapter(saved.chapterIndex, saved.scrollRatio || 0);
+        } else {
+          els.statusNote.textContent = "Nueva historia cargada desde el inicio.";
+          renderChapter(0, 0);
+        }
+        upsertHistoryEntry(saved?.scrollRatio || 0);
+      };
+      reader.readAsText(file);
+    }
+
+    // --- Eventos ---
+    els.fileInput.addEventListener("change", handleFileLoad);
+    els.fileInput.addEventListener("click", (event) => {
+      event.target.value = "";
+    });
+
+    els.exportBackupBtn.addEventListener("click", exportBackup);
+    els.importBackupInput.addEventListener("click", (event) => {
+      event.target.value = "";
+    });
+    els.importBackupInput.addEventListener("change", (event) => {
+      const file = event.target.files?.[0];
+      if (file) importBackup(file);
+    });
+
+    els.toggleHistoryBtn.addEventListener("click", () => {
+      els.historyPanel.hidden = !els.historyPanel.hidden;
+      if (!els.historyPanel.hidden) {
+        renderHistoryList();
+      }
+    });
+
+    els.clearHistoryBtn.addEventListener("click", () => {
+      try {
+        localStorage.removeItem(HISTORY_KEY);
+      } catch (err) {
+        console.error("Error limpiando historial:", err);
+      }
+      renderHistoryList();
+    });
+
+    els.chapterSelect.addEventListener("change", (e) => {
+      renderChapter(Number(e.target.value), 0);
+      upsertHistoryEntry(0);
+    });
+
+    els.prevChapter.addEventListener("click", () => {
+      if (state.currentIndex > 0) {
+        renderChapter(state.currentIndex - 1, 0);
+        upsertHistoryEntry(0);
+      }
+    });
+
+    els.nextChapter.addEventListener("click", () => {
+      if (state.currentIndex < state.chapters.length - 1) {
+        renderChapter(state.currentIndex + 1, 0);
+        upsertHistoryEntry(0);
+      }
+    });
+
+    let touchStart = null;
+    els.chapterBody.addEventListener("pointerdown", (event) => {
+      if (event.pointerType !== "touch" || !event.isPrimary) return;
+      touchStart = {
+        pointerId: event.pointerId,
+        x: event.clientX,
+        y: event.clientY
+      };
+    });
+
+    els.chapterBody.addEventListener("pointerup", (event) => {
+      if (!touchStart || event.pointerId !== touchStart.pointerId) return;
+
+      const deltaX = event.clientX - touchStart.x;
+      const deltaY = event.clientY - touchStart.y;
+      touchStart = null;
+
+      if (Math.abs(deltaX) < 60 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.25) return;
+      if (event.target.closest("a, button, input, select, textarea, [contenteditable='true']")) return;
+
+      const nextIndex = state.currentIndex + (deltaX < 0 ? 1 : -1);
+      if (!state.chapters[nextIndex]) return;
+
+      renderChapter(nextIndex, 0);
+      upsertHistoryEntry(0);
+    });
+
+    els.chapterBody.addEventListener("pointercancel", () => {
+      touchStart = null;
+    });
+
+    els.themeSelect.addEventListener("change", (e) => {
+      state.settings.theme = e.target.value;
+      applySettings();
+      saveSettings();
+    });
+
+    els.fontSelect.addEventListener("change", (e) => {
+      state.settings.fontFamily = e.target.value;
+      applySettings();
+      saveSettings();
+    });
+
+    els.fontDec.addEventListener("click", () => {
+      state.settings.fontSize = Math.max(14, state.settings.fontSize - 1);
+      applySettings();
+      saveSettings();
+    });
+
+    els.fontInc.addEventListener("click", () => {
+      state.settings.fontSize = Math.min(30, state.settings.fontSize + 1);
+      applySettings();
+      saveSettings();
+    });
+
+    let scrollTimeout;
+    window.addEventListener("scroll", () => {
+      if (state.isRestoringScroll) return;
+      clearTimeout(scrollTimeout);
+      scrollTimeout = setTimeout(() => {
+        saveProgress();
+        upsertHistoryEntry();
+      }, 150);
+    }, { passive: true });
+
+    window.addEventListener("pagehide", () => {
+      if (!state.isRestoringScroll) saveProgress();
+      upsertHistoryEntry();
+    });
+
+    loadSettings();
+    if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+            navigator.serviceWorker.register("./sw.js").catch((err) => {
+            console.error("Error al registrar Service Worker:", err);
+            });
+        });
+    }
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    const items = raw ? JSON.parse(raw) : [];
+    return Array.isArray(items) ? items : [];
+  } catch (err) {
+    console.error("Error leyendo historial:", err);
+    return [];
+  }
+}
+
+function saveHistory(items) {
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(items.slice(0, MAX_HISTORY_ITEMS)));
+  } catch (err) {
+    console.error("Error guardando historial:", err);
+  }
+}
+
+function upsertHistoryEntry(scrollRatioOverride = null) {
+  if (!state.storyId || state.chapters.length === 0) return;
+
+  const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  const ratio = scrollRatioOverride !== null
+    ? scrollRatioOverride
+    : Math.min(1, Math.max(0, window.scrollY / maxScroll));
+
+  const chapterObj = state.chapters[state.currentIndex];
+  const entry = {
+    storyId: state.storyId,
+    title: state.title,
+    author: state.author,
+    chaptersCount: state.chapters.length,
+    lastChapterIndex: state.currentIndex,
+    lastChapterTitle: chapterObj ? chapterObj.title : `Capítulo ${state.currentIndex + 1}`,
+    scrollRatio: ratio,
+    updatedAt: new Date().toISOString()
+  };
+
+  const currentList = loadHistory().filter((item) => item.storyId !== entry.storyId);
+  currentList.unshift(entry);
+  saveHistory(currentList);
+  renderHistoryList();
+}
+
+function renderHistoryList() {
+  const listEl = els.historyList;
+
+  const items = loadHistory();
+  listEl.innerHTML = "";
+
+  if (items.length === 0) {
+    listEl.innerHTML = '<li class="history-item-meta">Aún no has abierto ninguna historia.</li>';
+    return;
+  }
+
+  items.forEach((item) => {
+    const li = document.createElement("li");
+    li.className = "history-item";
+
+    const pct = Math.round((item.scrollRatio || 0) * 100);
+    const capNum = (item.lastChapterIndex ?? 0) + 1;
+
+    li.innerHTML = `
+      <span class="history-item-title">${escapeHtml(item.title)}</span>
+      <span class="history-item-meta">Por ${escapeHtml(item.author)}</span>
+      <span class="history-item-meta">Último: Cap. ${capNum}/${item.chaptersCount} (${escapeHtml(item.lastChapterTitle)}) · ${pct}%</span>
+    `;
+    listEl.appendChild(li);
+  });
+}
+
+function escapeHtml(text) {
+  const div = document.createElement("div");
+  div.textContent = String(text || "");
+  return div.innerHTML;
+}
+
+    renderHistoryList();
+  </script>
+</body>
+</html>
