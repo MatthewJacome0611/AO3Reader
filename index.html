@@ -571,6 +571,12 @@
 
       const chapters = [];
       const chapterBlocks = doc.querySelectorAll("#chapters > div.chapter, div.chapter");
+      const ao3ChapterGroups = Array.from(doc.querySelectorAll("#chapters > .meta.group"))
+        .map((group) => ({
+          group,
+          heading: group.querySelector("h2.heading, h3.heading, .chapter-title")
+        }))
+        .filter(({ heading }) => heading);
 
       if (chapterBlocks.length > 0) {
         chapterBlocks.forEach((block, idx) => {
@@ -584,6 +590,25 @@
 
           chapters.push({
             title: heading ? heading.textContent.trim() : `Capítulo ${idx + 1}`,
+            html: body.innerHTML.trim()
+          });
+        });
+      } else if (ao3ChapterGroups.length > 0) {
+        ao3ChapterGroups.forEach(({ group, heading }, idx) => {
+          const body = document.createElement("div");
+          const chapterNotes = group.cloneNode(true);
+          chapterNotes.querySelectorAll("h2.heading, h3.heading, .chapter-title")
+            .forEach((el) => el.remove());
+          body.appendChild(chapterNotes);
+
+          let sibling = group.nextElementSibling;
+          while (sibling && !sibling.matches("#chapters > .meta.group")) {
+            body.appendChild(sibling.cloneNode(true));
+            sibling = sibling.nextElementSibling;
+          }
+
+          chapters.push({
+            title: heading.textContent.trim() || `Capítulo ${idx + 1}`,
             html: body.innerHTML.trim()
           });
         });
