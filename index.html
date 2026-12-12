@@ -191,6 +191,25 @@
       color: var(--muted);
     }
 
+    body.zen-mode .topbar {
+      display: none;
+    }
+
+    .zen-restore-btn {
+      position: fixed;
+      right: 1rem;
+      bottom: calc(1rem + env(safe-area-inset-bottom));
+      z-index: 20;
+      display: none;
+      border-radius: 999px;
+      padding: 0.65rem 0.9rem;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    }
+
+    body.zen-mode .zen-restore-btn {
+      display: inline-flex;
+    }
+
     .reader-container {
       padding-left: max(1.15rem, env(safe-area-inset-left));
       padding-right: max(1.15rem, env(safe-area-inset-right));
@@ -260,6 +279,9 @@
       </label>
     </div>
   </header>
+  <button type="button" class="zen-restore-btn" id="zenRestoreBtn" aria-label="Mostrar menú superior">
+    Mostrar menú
+  </button>
         <section class="history-panel" id="historyPanel" hidden>
         <div class="history-header">
             <strong>Historias recientes</strong>
@@ -322,6 +344,7 @@
       fontInc: document.getElementById("fontInc"),
       exportBackupBtn: document.getElementById("exportBackupBtn"),
       importBackupInput: document.getElementById("importBackupInput"),
+      zenRestoreBtn: document.getElementById("zenRestoreBtn"),
       toggleHistoryBtn: document.getElementById("toggleHistoryBtn"),
       clearHistoryBtn: document.getElementById("clearHistoryBtn"),
       historyPanel: document.getElementById("historyPanel"),
@@ -363,6 +386,10 @@
 
       els.themeSelect.value = state.settings.theme;
       els.fontSelect.value = state.settings.fontFamily;
+    }
+
+    function setZenMode(enabled) {
+      document.body.classList.toggle("zen-mode", enabled);
     }
 
     function showBackupStatus(message, isError = false) {
@@ -752,25 +779,36 @@
       touchStart = {
         pointerId: event.pointerId,
         x: event.clientX,
-        y: event.clientY
+        y: event.clientY,
+        time: event.timeStamp
       };
     });
 
     els.chapterBody.addEventListener("pointerup", (event) => {
       if (!touchStart || event.pointerId !== touchStart.pointerId) return;
 
-      const deltaX = event.clientX - touchStart.x;
-      const deltaY = event.clientY - touchStart.y;
+      const start = touchStart;
       touchStart = null;
+      const deltaX = event.clientX - start.x;
+      const deltaY = event.clientY - start.y;
+      if (event.target.closest("a, button, input, select, textarea, [contenteditable='true']")) return;
+
+      if (Math.abs(deltaX) < 12 && Math.abs(deltaY) < 12 && event.timeStamp - start.time < 500) {
+        setZenMode(!document.body.classList.contains("zen-mode"));
+        return;
+      }
 
       if (Math.abs(deltaX) < 60 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.25) return;
-      if (event.target.closest("a, button, input, select, textarea, [contenteditable='true']")) return;
 
       const nextIndex = state.currentIndex + (deltaX < 0 ? 1 : -1);
       if (!state.chapters[nextIndex]) return;
 
       renderChapter(nextIndex, 0);
       upsertHistoryEntry(0);
+    });
+
+    els.zenRestoreBtn.addEventListener("click", () => {
+      setZenMode(false);
     });
 
     els.chapterBody.addEventListener("pointercancel", () => {

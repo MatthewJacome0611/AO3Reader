@@ -1,4 +1,4 @@
-const CACHE_VERSION = "ao3-reader-v5";
+const CACHE_VERSION = "ao3-reader-v6";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
